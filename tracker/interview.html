@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview notes</title>
+<style>
+  :root {
+    --ink: #1a1a1a; --muted: #6b6b6b; --line: #e3e3e3; --bg: #fafafa;
+    --accent: #2a6db5; --warn: #b4540a; --good: #1e7a3c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 Arial, Helvetica, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 16px 90px; }
+  a { color: var(--accent); text-decoration: none; }
+  .back { font-size: 13px; }
+  header { margin: 8px 0 18px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .sub { color: var(--muted); font-size: 14px; }
+  input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid #cfcfcf; border-radius: 8px; background: #fff; width: 100%; }
+  button { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent);
+           background: var(--accent); color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--accent); }
+  button.link { background: none; border: 0; color: var(--accent); padding: 0; font-size: 13px; }
+  button:disabled { opacity: .6; }
+
+  section { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  section > h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent);
+                 display: flex; align-items: center; gap: 10px; }
+  section > h2 .count { color: var(--muted); letter-spacing: 0; text-transform: none; font-weight: normal; }
+  section > h2 .spacer { flex: 1; }
+
+  .group { margin: 12px 0 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+  .item:last-of-type { border-bottom: 0; }
+  .item input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--good); }
+  .item.done span { color: var(--muted); text-decoration: line-through; }
+  .additem { display: flex; gap: 8px; margin-top: 12px; }
+  .additem input { flex: 1; }
+  .toggle-done { margin-top: 8px; }
+
+  details.prep summary { cursor: pointer; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+  details.prep[open] summary { margin-bottom: 8px; }
+
+  .form { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+  .form .wide { grid-column: 1 / -1; }
+  .form textarea { min-height: 180px; resize: vertical; }
+  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  @media (max-width: 560px) { .form { grid-template-columns: 1fr; } }
+
+  .round { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
+  .round:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+  .round h3 { margin: 0 0 4px; font-size: 16px; }
+  .round .when { color: var(--muted); font-size: 13px; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .md p { margin: 6px 0; white-space: pre-line; }
+  .md ul { margin: 4px 0 8px; padding-left: 20px; }
+  .md h3, .md h4 { font-size: 15px; margin: 12px 0 4px; }
+  .md code { font: 13px Menlo, Consolas, monospace; background: #f3f3f3; padding: 0 4px; border-radius: 4px; }
+  textarea.raw { min-height: 60vh; font: 13px/1.5 Menlo, Consolas, monospace; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #222; color: #fff;
+           padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" id="back" href="/">← Job page</a>
+  <header id="head"><h1>Interview notes</h1></header>
+  <div id="body"></div>
+</main>
+<div id="toast"></div>
+
+<script src="/static/common.js"></script>
+<script>
+// interview.md layout:
+//   # Interview notes: <company>
+//   ## To bring up        - [ ] items, optionally grouped under ### headings
+//   ## Prepare            free Markdown (answers to have ready)
+//   ## Rounds             ### <date> · <round> · <with whom>, newest first, each followed by notes
+const id = location.pathname.split("/").filter(Boolean)[1];
+const ROUNDS = ["Recruiter call", "Hiring manager", "Technical / system design", "Team / peers", "Leadership", "Final", "Offer call", "Other"];
+let data = null, text = "", showDone = true;
+
+const template = r => `# Interview notes: ${r.company || "Job"}
+
+## To bring up
+
+- [ ] Salary band and what bonus or equity comes with it
+- [ ] Office days and how hybrid works in practice
+
+## Prepare
+
+- Why this role, and why now?
+
+## Rounds
+`;
+
+// ---- parse into sections by "## " heading, keeping line numbers so edits touch only one line
+function sections(src) {
+  const lines = src.split("\n"), out = {};
+  let cur = null;
+  lines.forEach((l, i) => {
+    const m = l.match(/^## (.+?)\s*$/);
+    if (m) { cur = m[1].toLowerCase(); out[cur] = { start: i, end: lines.length }; return; }
+  });
+  const keys = Object.keys(out);
+  keys.forEach((k, j) => { if (j + 1 < keys.length) out[k].end = out[keys[j + 1]].start; });
+  return { lines, out };
+}
+
+async function saveText(next, msg) {
+  await api("PUT", `/api/files/${data.row.folder}/interview.md`, { text: next });
+  text = next; render(); if (msg) toast(msg);
+}
+
+function renderChecklist(lines, sec) {
+  const box = el("section", {});
+  const items = [];
+  const list = el("div");
+  let open = 0, done = 0;
+  if (sec) for (let i = sec.start + 1; i < sec.end; i++) {
+    const l = lines[i];
+    let m;
+    if ((m = l.match(/^###\s+(.*)$/))) { list.append(el("div", { class: "group" }, m[1])); continue; }
+    if ((m = l.match(/^\s*- \[( |x|X)\]\s+(.*)$/))) {
+      const isDone = m[1] !== " ";
+      isDone ? done++ : open++;
+      if (isDone && !showDone) continue;
+      const cb = el("input", { type: "checkbox", checked: isDone });
+      const row = el("label", { class: "item" + (isDone ? " done" : "") }, cb, el("span", {}, inline(m[2])));
+      cb.addEventListener("change", () => {
+        const ls = text.split("\n");
+        ls[i] = ls[i].replace(/- \[( |x|X)\]/, cb.checked ? "- [x]" : "- [ ]");
+        saveText(ls.join("\n")).catch(e => toast("Not saved: " + e.message));
+      });
+      list.append(row); items.push(row);
+    }
+  }
+  if (!open && !done) list.append(el("p", { class: "hint" }, "Nothing yet. Add what you want to ask or raise."));
+  const input = el("input", { placeholder: "Add something to bring up…" });
+  const add = el("button", { type: "submit" }, "Add");
+  const form = el("form", { class: "additem" }, input, add);
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const v = input.value.trim().replace(/\n/g, " ");
+    if (!v) return;
+    const { lines: ls, out } = sections(text);
+    let next;
+    if (out["to bring up"]) {
+      let at = out["to bring up"].end;
+      while (at > out["to bring up"].start + 1 && !ls[at - 1].trim()) at--;
+      ls.splice(at, 0, `- [ ] ${v}`);
+      next = ls.join("\n");
+    } else next = text.replace(/\s*$/, "") + `\n\n## To bring up\n\n- [ ] ${v}\n`;
+    saveText(next, "Added").catch(err => toast("Not added: " + err.message));
+  });
+  box.append(
+    el("h2", {}, "To bring up", el("span", { class: "count" }, `${open} open${done ? ` · ${done} covered` : ""}`)),
+    list, form,
+    done ? el("button", { class: "link toggle-done", type: "button",
+                          onclick: () => { showDone = !showDone; render(); } },
+              showDone ? "Hide covered" : `Show ${done} covered`) : "");  // "" not null: append() would print "null"
+  return box;
+}
+
+function renderPrep(lines, sec) {
+  if (!sec) return null;
+  const body = lines.slice(sec.start + 1, sec.end).join("\n").trim();
+  if (!body) return null;
+  return el("section", {}, el("details", { class: "prep" }, el("summary", {}, "Prepare"), renderMd(body)));
+}
+
+function renderLogForm() {
+  const date = el("input", { type: "date", value: today() });
+  const round = el("select", {}, ROUNDS.map(r => el("option", { value: r }, r)));
+  const who = el("input", { placeholder: "With whom (name, role)" });
+  const notes = el("textarea", { placeholder: "What they asked, what you learned, how it felt, next steps…" });
+  const save = el("button", { type: "submit" }, "Save notes");
+  const form = el("form", { class: "form" },
+    el("label", {}, "Date", date), el("label", {}, "Round", round),
+    el("label", { class: "wide" }, "With", who),
+    el("label", { class: "wide" }, "Notes", notes),
+    el("div", { class: "wide" }, save));
+  // keep a draft on this device so a phone lock or reload doesn't lose notes mid-interview
+  const key = `interview-draft-${id}`;
+  try { notes.value = localStorage.getItem(key) || ""; } catch {}
+  notes.addEventListener("input", () => { try { localStorage.setItem(key, notes.value); } catch {} });
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!notes.value.trim()) { toast("Write some notes first"); return; }
+    const heading = `### ${date.value || today()} · ${round.value}${who.value.trim() ? " · " + who.value.trim() : ""}`;
+    const entry = `${heading}\n\n${notes.value.trim().replace(/\r\n/g, "\n")}\n`;
+    const { lines: ls, out } = sections(text);
+    let next;
+    if (out["rounds"]) { ls.splice(out["rounds"].start + 1, 0, "", entry.trimEnd()); next = ls.join("\n").replace(/\n{3,}/g, "\n\n"); }
+    else next = text.replace(/\s*$/, "") + `\n\n## Rounds\n\n${entry}`;
+    save.disabled = true;
+    try {
+      await api("PUT", `/api/files/${data.row.folder}/interview.md`, { text: next });
+      try { localStorage.removeItem(key); } catch {}  // clear the draft before the form is rebuilt
+      text = next; render(); toast("Notes saved");
+    }
+    catch (err) { toast("Not saved: " + err.message); save.disabled = false; }
+  });
+  return el("section", {}, el("h2", {}, "Add interview notes"), form);
+}
+
+function renderRounds(lines, sec) {
+  const box = el("div");
+  if (sec) {
+    let cur = null, buf = [];
+    const flush = () => { if (cur) box.append(el("div", { class: "round" }, cur, renderMd(buf.join("\n")))); buf = []; };
+    for (let i = sec.start + 1; i < sec.end; i++) {
+      const m = lines[i].match(/^###\s+(.*)$/);
+      if (m) {
+        flush();
+        const [when, ...rest] = m[1].split(" · ");
+        cur = el("div", {}, el("h3", {}, rest.join(" · ") || when), rest.length ? el("div", { class: "when" }, when) : null);
+      } else if (cur) buf.push(lines[i]);
+    }
+    flush();
+  }
+  if (!box.childNodes.length) box.append(el("p", { class: "hint" }, "No rounds logged yet."));
+  return el("section", {}, el("h2", {}, "Rounds"), box);
+}
+
+function renderRaw() {
+  const ta = el("textarea", { class: "raw", value: text });
+  return el("section", {}, el("h2", {}, "Edit interview.md"), ta,
+    el("div", { style: "display:flex;gap:8px;margin-top:8px" },
+      el("button", { type: "button", onclick: () => saveText(ta.value, "Saved").catch(e => toast("Not saved: " + e.message)) }, "Save"),
+      el("button", { class: "ghost", type: "button", onclick: () => { raw = false; render(); } }, "Cancel")));
+}
+
+let raw = false;
+function render() {
+  const r = data.row;
+  document.title = `Interview: ${r.company || "Job"}`;
+  $("#head").replaceChildren(
+    el("h1", {}, r.company || "Interview notes"),
+    el("div", { class: "sub" }, [r.role, r.status].filter(Boolean).join(" · ")));
+  if (!data.has_folder) {
+    $("#body").replaceChildren(el("section", {}, el("p", { class: "hint" },
+      "This job has no folder yet. Use Tailor on the dashboard first; interview notes are saved in that folder.")));
+    return;
+  }
+  if (raw) { $("#body").replaceChildren(renderRaw()); return; }
+  const { lines, out } = sections(text);
+  $("#body").replaceChildren(
+    renderChecklist(lines, out["to bring up"]),
+    renderPrep(lines, out["prepare"]) || "",
+    renderLogForm(),
+    renderRounds(lines, out["rounds"]),
+    el("button", { class: "link", type: "button", onclick: () => { raw = true; render(); } }, "Edit the whole file"));
+}
+
+async function load() {
+  data = await api("GET", `/api/apps/${id}/detail`);
+  $("#back").href = `/job/${id}`;
+  text = data.files["interview.md"];
+  if (text === null && data.has_folder) {
+    text = template(data.row);
+    await api("PUT", `/api/files/${data.row.folder}/interview.md`, { text });
+  }
+  render();
+}
+load().catch(e => $("#head").replaceChildren(el("h1", {}, "Not found"), el("p", { class: "hint" }, e.message)));
+</script>
+</body>
+</html>

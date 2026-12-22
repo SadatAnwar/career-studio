@@ -1,0 +1,15 @@
+# Your own data stays out of git. The samples live in examples/.
+/base/
+/applications/
+/applications.csv
+
+# PDFs are built from Markdown. Only the sample in docs/ is kept.
+*.pdf
+!/docs/sample-resume.pdf
+
+.build/
+__pycache__/
+.applications.*.tmp
+.DS_Store
+.claude/
+.env*

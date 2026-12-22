@@ -1,0 +1,5 @@
+# Words and phrases that make a resume read as generated or as filler.
+# `./resume.py lint` and every build flag lines that contain these (case-insensitive).
+# One per line. Add your own; delete any you decide you're fine with.
+
+

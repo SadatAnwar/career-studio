@@ -1,0 +1,4 @@
+id,company,role,location,link,status,seen,applied,channel,referrer,folder,next_step,next_date,notes,updated
+1,Northwind,Senior Backend Engineer,Remote,https://example.com/jobs/senior-backend-engineer,interviewing,2027-01-05,2027-01-08,referral,Sam,2027-01-northwind-senior-backend-engineer,Technical interview,2027-01-21,,2027-01-14
+2,Initech,Staff Engineer,Springfield (hybrid),https://example.com/jobs/staff-engineer,applied,2027-01-10,2027-01-11,direct,,,Follow up if no reply,2027-01-25,,2027-01-11
+3,Hooli,Engineering Manager,Remote,https://example.com/jobs/engineering-manager,interested,2027-01-13,,,,,Read the posting again,,Maybe too much management,2027-01-13
