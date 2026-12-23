@@ -21,26 +21,43 @@ Chromium), which prints the PDF. Your data is Markdown files and one CSV.
 
 ## Quick start
 
-Copy the samples into place. This never overwrites files you already have:
+Run these from the project folder. First, copy the samples into place:
+
+```bash
+make setup
+```
+
+The tools read your data from `base/`, `applications/` and `applications.csv`. A fresh download doesn't
+have them, because git ignores them to keep your job search private. This step copies the made-up samples
+from `examples/` to those places, so you have something to try and a starting point to edit. It never
+overwrites your files, and does nothing once you have a `base/resume.md`.
+
+Build the sample resume. The PDF lands next to it, in `base/`:
+
+```bash
+make resume
+```
+
+Start the dashboard, then open http://127.0.0.1:8790. Press Ctrl+C to stop it:
+
+```bash
+make start
+```
+
+If that port is taken, pick another one with `make start PORT=8800`.
+
+When you're ready, replace `base/resume.md` with your own resume and delete the sample jobs from the
+dashboard. That only takes them off the list; delete the sample folder in `applications/` yourself.
+
+### Without make
+
+`make` only wraps these commands, so you can also run them directly:
 
 ```bash
 cp -Rn examples/. .
-```
-
-Build the sample resume:
-
-```bash
 ./resume.py build
-```
-
-Start the dashboard, then open http://127.0.0.1:8790:
-
-```bash
 tracker/server.py
 ```
-
-When you're ready, replace `base/resume.md` with your own resume and delete the sample jobs from the
-dashboard.
 
 ## Your data stays out of git
 
@@ -63,6 +80,7 @@ examples/                      made-up samples of all of the above
 template/style.css             the look: fonts, spacing, colors
 template/phrases-to-avoid.txt  phrases the build flags
 resume.py                      the build script
+Makefile                       shortcuts: setup, resume, lint, start
 tracker/                       the dashboard
 ```
 
